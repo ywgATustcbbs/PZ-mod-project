@@ -2,7 +2,7 @@
 
 RailroaderRV 是本项目唯一维护的房车模组目标。模组正式名称、包 ID、Lua 命名空间和本地源包目录均为 RailroaderRV。产品版本与 ModData schema 版本独立；schema 只在 Lua 中集中声明，本文不重复其数值。
 
-RR Workshop 参考版本：3.1.2（Workshop ID 3774360904；源码位于根目录 Railroader/）。
+RR Workshop 参考版本：3.2.2（Workshop ID 3774360904；源码位于根目录 Railroader/）。
 
 ## 功能范围
 
@@ -70,4 +70,4 @@ Railroader 每个物理 unit 与一个 RV mapping 对应；挂接或摘下其他
 
 项目级目录与文件位于源包之外：RailroaderRV/tests/ 保存源码契约与离线行为检查；RailroaderRV/docs/module-analysis/ 保存模块职责索引和技术边界；Workshop 元数据位于 RailroaderRV/workshop.txt。测试和静态文档不等同于游戏内联机验收。
 
-游戏基线、反编译元数据和相关版本数字只以根目录 game-decompiled/42.21.0/metadata.txt 为事实源；本 README 不重复基线版本。
+游戏基线、BuildID 和反编译信息以根目录 game-decompiled/ 当前基线的 metadata.txt 为唯一事实源；本 README 不重复这些数值。

@@ -20,7 +20,7 @@ module RailroaderRV
 		time = 864,
 		timedAction = Welding,
 		Tags = InHandCraft;Welding,
-		category = Metalworking,
+		category = RailroaderRV,
 		Icon = RailroaderRV_LoadingRamp,
 		SkillRequired = MetalWelding:3,
 		inputs

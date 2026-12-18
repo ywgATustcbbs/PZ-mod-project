@@ -102,6 +102,7 @@ local function sampledDemand(object, description)
     local deviceType = description.deviceType
     if deviceType == "Fridge" or deviceType == "Freezer"
         or deviceType == "FridgeFreezer" then
+        if readBoolean(object, "isUnplugged", deviceType) then return false, 0 end
         -- Cold storage requests power independently of whether the RV proxy
         -- currently supplies it; isPowered reports supply, not the request.
         return true, description.ratedPowerW

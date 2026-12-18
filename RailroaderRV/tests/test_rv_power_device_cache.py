@@ -36,6 +36,7 @@ local U = require("RailroaderRV/Common/RV_UtilityConstants")
 local PowerConfig = require("RailroaderRV/Power/RV_UtilityPowerConfig")
 require("RailroaderRV/Common/RV_Constants")
 RVTestExpectedLightDemandW = PowerConfig.DEVICE_POWER_W.Light
+RVTestExpectedFridgeDemandW = PowerConfig.DEVICE_POWER_W.Fridge
 
 local root = { records = {} }
 local transmitCount = 0
@@ -72,13 +73,20 @@ local fixtureY = anchor.y + firstBuildCell.y
 local fixtureZ = anchor.z + (firstBuildCell.z or 0)
 
 local poweredSprite = { getName = function() return "fixture.powered_light" end }
+local coldStorageEnabled = false
+local coldStorageUnplugged = false
 local poweredObject = { testClass = "IsoLightSwitch" }
-function poweredObject:getContainerByType() return nil end
+function poweredObject:getContainerByType(kind)
+    if coldStorageEnabled and kind == "fridge" then return {} end
+    return nil
+end
 function poweredObject:getObjectName() return "IsoLightSwitch" end
 function poweredObject:getSprite() return poweredSprite end
 function poweredObject:couldBePoweredByGenerator() return true end
 function poweredObject:getObjectIndex() return 7 end
 function poweredObject:isActivated() return true end
+function poweredObject:isUnplugged() return coldStorageUnplugged end
+function poweredObject:isPowered() return false end
 
 local proxyGenerator = {
     setCondition = function() end,
@@ -111,6 +119,9 @@ end
 local Store = require("RailroaderRV/Core/RV_UtilityStore")
 local Devices = require("RailroaderRV/Power/RV_UtilityPowerDevices")
 local Power = require("RailroaderRV/Power/RV_UtilityPower")
+local coldStorageRecord = { power = { deviceCache = { template = {}, build = {} } } }
+local coldStorageIdentity = { rvId = "cold-storage-scan", generation = 1 }
+Devices.initialize(coldStorageRecord, coldStorageIdentity)
 package.preload["TimedActions/ISRVUtilityAction"] = function() return {} end
 package.preload["RailroaderRV/Water/RV_UtilityWater"] = function()
     return {
@@ -148,6 +159,19 @@ function scanSelectedTemplate(kind, allowEngineArea)
     local scanned = Devices.scan(scanIdentity, record, player,
         mappingRecord.slotIndex, templateId)
     return templateId, scanned
+end
+
+function scanColdStorage(unplugged)
+    coldStorageEnabled = true
+    coldStorageUnplugged = unplugged
+    local scanned = Devices.scan(coldStorageIdentity, coldStorageRecord, player,
+        mappingRecord.slotIndex, RoomTemplate.TEMPLATE_ID)
+    assert(scanned)
+    local build = coldStorageRecord.power.deviceCache.build
+    local demandW = Devices.requestedLoadW(coldStorageRecord.power)
+    local device = build[1]
+    return #build, device.deviceType, device.ratedPowerW,
+        device.active, device.demandPowerW, demandW
 end
 
 function createAndSettle()
@@ -264,6 +288,17 @@ class PowerDeviceCacheChecks(unittest.TestCase):
         self.assertTrue(active)
         self.assertEqual(transmit_count, 1)
         self.assertGreater(square_lookups, 1)
+
+    def test_cold_storage_demand_tracks_unplugged_state(self) -> None:
+        fridge_w = self.globals.RVTestExpectedFridgeDemandW
+        self.assertEqual(
+            tuple(self.globals.scanColdStorage(True)),
+            (1, "Fridge", fridge_w, False, 0, 0),
+        )
+        self.assertEqual(
+            tuple(self.globals.scanColdStorage(False)),
+            (1, "Fridge", fridge_w, True, fridge_w, fridge_w),
+        )
 
     def test_store_record_restores_scan_cache_after_module_rerequire(self) -> None:
         self.globals.createAndSettle()
